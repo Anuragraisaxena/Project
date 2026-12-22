@@ -1,0 +1,8 @@
+# Real chats, staff lists and results must never be committed
+*.txt
+*.csv
+*.zip
+reports-output/
+!whatsapp-reports/sample/*.txt
+
+__pycache__/
