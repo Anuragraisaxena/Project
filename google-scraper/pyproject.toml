@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "google-scraper"
+version = "0.1.0"
+description = "Command-line tool and library for collecting Google search results"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "requests>=2.28",
+    "beautifulsoup4>=4.11",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+google-scraper = "google_scraper.cli:main"
+
+[tool.setuptools]
+packages = ["google_scraper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
