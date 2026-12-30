@@ -1,4 +1,7 @@
-"""Google Custom Search JSON API backend.
+"""Google Custom Search JSON API backend (retiring).
+
+Google closed this API to new customers and discontinues it on January 1, 2027.
+Use :class:`google_scraper.serpapi.SerpApiClient` instead.
 
 Needs an API key (Google Cloud console) and a Programmable Search Engine ID
 ("cx"). The API returns at most 10 results per call and 100 per query.
