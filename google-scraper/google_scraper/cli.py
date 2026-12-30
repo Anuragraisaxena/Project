@@ -14,6 +14,7 @@ from .browser import BrowserScraper
 from .errors import BlockedError, GoogleScraperError
 from .models import SearchResult
 from .scraper import GoogleScraper
+from .serpapi import SerpApiClient
 
 FIELDS = ["query", "position", "title", "url", "displayed_url", "snippet"]
 
@@ -32,9 +33,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-o", "--output", help="write to this file instead of stdout")
     parser.add_argument(
-        "-b", "--backend", choices=["html", "browser", "api"], default="html",
+        "-b", "--backend", choices=["html", "browser", "serpapi", "api"], default="html",
         help="'html' fetches the results page over HTTP; 'browser' renders it in headless "
-             "Chromium (needs Playwright); 'api' uses the Custom Search JSON API",
+             "Chromium (needs Playwright); 'serpapi' uses SerpApi (needs $SERPAPI_API_KEY); "
+             "'api' uses Google's Custom Search JSON API, RETIRING on January 1, 2027: "
+             "use 'serpapi' instead",
     )
     parser.add_argument("--lang", default="en", help="interface language, e.g. en, de (default: en)")
     parser.add_argument("--country", help="two-letter country code to localise results, e.g. us, in")
@@ -46,9 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Chromium executable for the browser backend (default: $CHROMIUM_PATH)")
     parser.add_argument("--show-browser", action="store_true", help="run the browser backend non-headless")
     parser.add_argument("--api-key", default=os.environ.get("GOOGLE_API_KEY"),
-                        help="Custom Search API key (default: $GOOGLE_API_KEY)")
+                        help="key for the retiring api backend only (default: $GOOGLE_API_KEY)")
     parser.add_argument("--cx", default=os.environ.get("GOOGLE_CSE_ID"),
-                        help="Programmable Search Engine ID (default: $GOOGLE_CSE_ID)")
+                        help="search engine ID for the retiring api backend only (default: $GOOGLE_CSE_ID)")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
@@ -68,6 +71,9 @@ def make_client(args: argparse.Namespace):
     if args.backend == "api":
         return CustomSearchClient(args.api_key, args.cx, language=args.lang,
                                   country=args.country, safe=args.safe)
+    if args.backend == "serpapi":
+        return SerpApiClient(os.environ.get("SERPAPI_API_KEY", ""), language=args.lang,
+                             country=args.country, safe=args.safe)
     options = dict(domain=args.domain, language=args.lang, country=args.country,
                    safe=args.safe, delay=args.delay, proxy=args.proxy)
     if args.backend == "browser":
@@ -110,8 +116,10 @@ def collect(client, queries: Sequence[str], num: int):
         try:
             results = client.search(query, num_results=num)
         except BlockedError as exc:
-            print(f"error: {exc}. Slow down and try later, "
-                  "or switch to --backend api.", file=sys.stderr)
+            hint = ""
+            if isinstance(client, GoogleScraper):
+                hint = ". Slow down and try later, or switch to --backend serpapi."
+            print(f"error: {exc}{hint}", file=sys.stderr)
             status = 1
             break
         except GoogleScraperError as exc:
